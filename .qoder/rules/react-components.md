@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # React Components
 
 - Functional components only, no class components

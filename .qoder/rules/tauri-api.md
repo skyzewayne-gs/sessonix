@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # Tauri IPC API
 
 ## Adding a new command

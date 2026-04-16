@@ -50,3 +50,9 @@ coverage/
 *.tmp
 *.temp
 .cache/
+
+*.qoder/
+
+changelog/
+
+milestones/

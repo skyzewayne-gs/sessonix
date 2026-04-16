@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # TypeScript Rules
 
 - Types in `src/lib/types.ts`, shared across components

@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # CSS Rules
 
 ## Variables (never hardcode)

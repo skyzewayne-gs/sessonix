@@ -1,3 +1,6 @@
+---
+trigger: always_on
+---
 # Zustand Stores
 
 - All stores in `src/store/`
