@@ -25,3 +25,28 @@ Thumbs.db
 
 # Project management (local only)
 pm/
+
+# Tauri
+src-tauri/gen/
+
+# Build outputs
+*.exe
+*.msi
+*.dmg
+*.app
+
+# Logs
+*.log
+npm-debug.log*
+
+# Database (local dev)
+*.db
+*.db-journal
+
+# Test outputs
+coverage/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/

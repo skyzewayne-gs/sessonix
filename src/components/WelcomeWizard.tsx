@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { detectAgents, getSetting, setSetting, installClaudeHooks } from "../lib/api";
+import { getSetting, setSetting, installClaudeHooks } from "../lib/api";
 import { useProjectStore } from "../store/projectStore";
+import { useSettingsStore } from "../store/settingsStore";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 
 interface WelcomeWizardProps {
@@ -16,30 +17,26 @@ const AGENT_COLORS: Record<string, string> = {
 
 export default function WelcomeWizard({ onComplete }: WelcomeWizardProps) {
   const [step, setStep] = useState(1);
-  const [agents, setAgents] = useState<Record<string, boolean>>({});
-  const [agentsLoaded, setAgentsLoaded] = useState(false);
   const [installHooks, setInstallHooks] = useState(false);
   const [notifStatus, setNotifStatus] = useState<"unknown" | "granted" | "denied">("unknown");
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
+  
+  const agents = useSettingsStore((state) => state.agentAvailability);
+  const agentsLoaded = useSettingsStore((state) => state.loaded);
 
   const totalSteps = 4;
   const anyAgentFound = Object.values(agents).some(Boolean);
 
-  // Detect agents and check notification permission when entering step 2
+  // Check notification permission when entering step 2
   useEffect(() => {
-    if (step === 2 && !agentsLoaded) {
-      detectAgents()
-        .then((result) => {
-          setAgents(result);
-          setAgentsLoaded(true);
-          if (result["claude"]) setInstallHooks(true);
-        })
-        .catch(() => setAgentsLoaded(true));
+    if (step === 2) {
       getSetting("notification_registered")
         .then((v) => setNotifStatus(v === "true" ? "granted" : "denied"))
         .catch(() => {});
+      // Auto-enable hooks if claude is available
+      if (agents["claude"]) setInstallHooks(true);
     }
-  }, [step, agentsLoaded]);
+  }, [step, agents]);
 
   const handleEnableNotifications = async () => {
     try {

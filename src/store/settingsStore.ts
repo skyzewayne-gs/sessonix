@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { getSetting, setSetting } from "../lib/api";
+import { getSetting, setSetting, detectAgents } from "../lib/api";
 
 interface SettingsState {
   terminalFontSize: number;
@@ -10,8 +10,10 @@ interface SettingsState {
   notifyExit: boolean;
   notifyIdle: boolean;
   loaded: boolean;
+  agentAvailability: Record<string, boolean>;
 
   load: () => Promise<void>;
+  refreshAgentAvailability: () => Promise<void>;
   setTerminalFontSize: (size: number) => void;
   setTerminalFontFamily: (family: string) => void;
   setDefaultAgent: (agent: string) => void;
@@ -32,6 +34,7 @@ const DEFAULTS = {
   notifyPermission: true,
   notifyExit: true,
   notifyIdle: true,
+  agentAvailability: {} as Record<string, boolean>,
 };
 
 export const FONT_FAMILIES = [
@@ -49,7 +52,7 @@ export const useSettingsStore = create<SettingsState>()((set) => ({
   loaded: false,
 
   load: async () => {
-    const [fontSize, fontFamily, agent, skipPerms, nPerm, nExit, nIdle] = await Promise.all([
+    const [fontSize, fontFamily, agent, skipPerms, nPerm, nExit, nIdle, availability] = await Promise.all([
       getSetting("terminal_font_size"),
       getSetting("terminal_font_family"),
       getSetting("default_agent"),
@@ -57,6 +60,7 @@ export const useSettingsStore = create<SettingsState>()((set) => ({
       getSetting("notification_permission"),
       getSetting("notification_exit"),
       getSetting("notification_idle"),
+      detectAgents(),
     ]);
     set({
       terminalFontSize: fontSize ? parseInt(fontSize, 10) || DEFAULTS.terminalFontSize : DEFAULTS.terminalFontSize,
@@ -66,8 +70,14 @@ export const useSettingsStore = create<SettingsState>()((set) => ({
       notifyPermission: nPerm !== null ? nPerm !== "false" : DEFAULTS.notifyPermission,
       notifyExit: nExit !== null ? nExit !== "false" : DEFAULTS.notifyExit,
       notifyIdle: nIdle !== null ? nIdle !== "false" : DEFAULTS.notifyIdle,
+      agentAvailability: availability || {},
       loaded: true,
     });
+  },
+
+  refreshAgentAvailability: async () => {
+    const availability = await detectAgents();
+    set({ agentAvailability: availability || {} });
   },
 
   setTerminalFontSize: (size) => {

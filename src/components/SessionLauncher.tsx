@@ -6,16 +6,17 @@ import { getGitStatus, createWorktree } from "../lib/git";
 import { showToast } from "./Toast";
 import AgentIcon from "./AgentIcon";
 import WorktreeIcon from "./WorktreeIcon";
+import Tooltip from "./Tooltip";
 import type { LauncherPrefill } from "../store/uiStore";
 type ClaudeSessionMode = "new" | "continue" | "resume";
 type CodexSessionMode = "new" | "resume" | "last";
 
-const AGENTS: { type: AgentType; label: string; command: string; color: string }[] = [
-  { type: "shell",  label: "shell",  command: "zsh",    color: "var(--text-dim)" },
-  { type: "claude", label: "claude", command: "claude", color: "var(--claude)"   },
-  { type: "gemini", label: "gemini", command: "gemini", color: "var(--gemini)"   },
-  { type: "codex",  label: "codex",  command: "codex",  color: "var(--codex)"    },
-  { type: "custom", label: "+",      command: "",       color: "var(--accent)"   },
+const AGENTS: { type: AgentType; label: string; command: string; color: string; installable?: boolean }[] = [
+  { type: "shell",  label: "shell",  command: "zsh",    color: "var(--text-dim)", installable: false },
+  { type: "claude", label: "claude", command: "claude", color: "var(--claude)",   installable: true },
+  { type: "gemini", label: "gemini", command: "gemini", color: "var(--gemini)",   installable: true },
+  { type: "codex",  label: "codex",  command: "codex",  color: "var(--codex)",    installable: true },
+  { type: "custom", label: "+",      command: "",       color: "var(--accent)",   installable: false },
 ];
 
 function buildArgs(
@@ -109,13 +110,14 @@ export default function SessionLauncher(props: SessionLauncherProps) {
   const [isGitRepo, setIsGitRepo] = useState(false);
   const [gitChangedFiles, setGitChangedFiles] = useState(0);
   const [worktreeCreating, setWorktreeCreating] = useState(false);
+  const agentAvailability = useSettingsStore((state) => state.agentAvailability);
   const taskNameRef = useRef<HTMLInputElement>(null);
   const folderPickerTriggered = useRef(false);
   const skipPermsAutoSet = useRef(false);
 
   const prefill = props.mode === "session" ? props.prefill : undefined;
 
-  // Reset state when opening
+  // Reset state when opening and detect agent availability
   useEffect(() => {
     if (isOpen) {
       const defaultType = useSettingsStore.getState().defaultAgent;
@@ -257,21 +259,44 @@ export default function SessionLauncher(props: SessionLauncherProps) {
         {/* Agent pills */}
         <div className="launcher-label">Agent</div>
         <div className="launcher-pills">
-          {AGENTS.map((agent) => (
-            <button
-              key={agent.type}
-              className={`launcher-pill ${selectedAgent.type === agent.type ? "active" : ""}`}
-              style={
-                selectedAgent.type === agent.type
-                  ? ({ "--pill-accent": agent.color } as React.CSSProperties)
-                  : undefined
-              }
-              onClick={() => setSelectedAgent(agent)}
-            >
-              <AgentIcon agentType={agent.type} size={16} />
-              <span>{agent.label}</span>
-            </button>
-          ))}
+          {AGENTS.map((agent) => {
+            const isAvailable = agent.type === "shell" || agent.type === "custom" || agentAvailability[agent.type] !== false;
+            const isInstallable = agent.installable && !isAvailable;
+            
+            const pillButton = (
+              <button
+                key={agent.type}
+                className={`launcher-pill ${selectedAgent.type === agent.type ? "active" : ""} ${!isAvailable ? "unavailable" : ""}`}
+                style={
+                  selectedAgent.type === agent.type
+                    ? ({ "--pill-accent": agent.color } as React.CSSProperties)
+                    : undefined
+                }
+                onClick={() => isAvailable && setSelectedAgent(agent)}
+                disabled={!isAvailable}
+              >
+                <AgentIcon agentType={agent.type} size={16} />
+                <span>{agent.label}</span>
+                {!isAvailable && <span className="pill-unavailable-indicator">!</span>}
+              </button>
+            );
+            
+            if (isInstallable) {
+              return (
+                <Tooltip
+                  key={agent.type}
+                  content={`${agent.label} CLI not installed`}
+                  visible={true}
+                  onClick={() => showToast(`Install ${agent.label} CLI`, "info")}
+                  clickText="Install?"
+                >
+                  {pillButton}
+                </Tooltip>
+              );
+            }
+            
+            return pillButton;
+          })}
         </div>
 
         {/* Custom command input */}
